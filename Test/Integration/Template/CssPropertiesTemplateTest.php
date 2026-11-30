@@ -76,6 +76,32 @@ class CssPropertiesTemplateTest extends TestCase
         $this->assertStringContainsString('--number: 42;', $html);
     }
 
+    public function testSkipsCssPropertiesThatBreakTheStylesheet(): void
+    {
+        $html = $this->render([
+            'semicolon' => 'red; color: blue',
+            'comment-start' => 'red /*',
+            'comment-end' => 'red */',
+            'open-parenthesis' => 'rgb(1, 2, 3',
+            'close-parenthesis' => 'red)',
+            'valid' => 'calc(100% - var(--loki-gap, 1rem))',
+        ]);
+
+        $this->assertStringNotContainsString('--semicolon', $html);
+        $this->assertStringNotContainsString('--comment-start', $html);
+        $this->assertStringNotContainsString('--comment-end', $html);
+        $this->assertStringNotContainsString('--open-parenthesis', $html);
+        $this->assertStringNotContainsString('--close-parenthesis', $html);
+        $this->assertStringContainsString('--valid: calc(100% - var(--loki-gap, 1rem));', $html);
+    }
+
+    public function testStripsBackslashesAndControlCharacters(): void
+    {
+        $html = $this->render(['foo' => "red\\3b\x00\x7F"]);
+
+        $this->assertStringContainsString('--foo: red3b;', $html);
+    }
+
     private function render(?array $cssProperties): string
     {
         $layout = ObjectManager::getInstance()->create(LayoutInterface::class);
