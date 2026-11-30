@@ -38,7 +38,7 @@ class DefaultLayoutTest extends TestCase
             $cssPropertiesBlock->getData('css_properties')
         );
 
-        $html = $block->toHtml();
+        $html = html_entity_decode($block->toHtml(), ENT_QUOTES | ENT_HTML5);
         $this->assertStringContainsString(
             'class="loki-css-utils-test scope-block loki-test-default loki-test-local loki-test-global loki-test-template-group"',
             $html

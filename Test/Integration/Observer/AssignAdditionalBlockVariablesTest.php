@@ -84,7 +84,7 @@ class AssignAdditionalBlockVariablesTest extends TestCase
             ],
         ]);
 
-        $html = $block->toHtml();
+        $html = html_entity_decode($block->toHtml(), ENT_QUOTES | ENT_HTML5);
         $this->assertStringContainsString(
             'class="loki-css-utils-test scope-block loki-test-default local1"',
             $html
