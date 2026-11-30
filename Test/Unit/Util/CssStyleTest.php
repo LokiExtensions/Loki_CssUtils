@@ -6,6 +6,7 @@ use Loki\CssUtils\Util\CssStyle;
 use Loki\CssUtils\Util\CssStyleParser\CssStyleParserInterface;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Element\Template;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
@@ -101,6 +102,90 @@ class CssStyleTest extends TestCase
         $cssStyle->setBlock($this->getBlock([]));
 
         $this->assertSame('first:1;second:2;', $cssStyle());
+    }
+
+    #[DataProvider('getBreakoutData')]
+    public function testCssStylesCannotBreakOutOfAttribute(?array $cssStyles, string $defaultCss): void
+    {
+        $cssStyle = (new CssStyle())->setBlock($this->getBlock($cssStyles));
+        $output = $cssStyle($defaultCss);
+
+        $this->assertDoesNotMatchRegularExpression('/["`<>{}\\\\\x00-\x1F\x7F]/', $output);
+        $this->assertMatchesRegularExpression('/^(color:[^;]*;)?$/', $output);
+    }
+
+    public static function getBreakoutData(): array
+    {
+        return [
+            [['color' => 'red" onmouseover="alert(1)'], ''],
+            [['color' => 'red;position:fixed'], ''],
+            [['color' => 'red) ;position:fixed;inset:0 ('], ''],
+            [['color' => 'rgb(1,2,3;position:fixed'], ''],
+            [['color' => 'red/*'], ''],
+            [['color' => 'red</style><script>'], ''],
+            [['color" onmouseover="x' => 'red'], ''],
+            [['color:red;position' => 'fixed'], ''],
+            [['block' => ['color' => "red\\3b position\x00:fixed"]], ''],
+            [null, 'color:red" onmouseover="alert(1)'],
+        ];
+    }
+
+    public function testBreakoutCharactersAreStrippedFromValues(): void
+    {
+        $cssStyle = (new CssStyle())->setBlock($this->getBlock([
+            'color' => 'red" onmouseover="alert(1)',
+            'margin' => '0;position:fixed',
+        ]));
+
+        $this->assertSame('color:red onmouseover=alert(1);margin:0position:fixed;', $cssStyle());
+    }
+
+    #[DataProvider('getInvalidValueData')]
+    public function testInvalidValuesAreSkipped(string $value): void
+    {
+        $cssStyle = (new CssStyle())->setBlock($this->getBlock(['color' => $value, 'margin' => '0']));
+        $this->assertSame('margin:0;', $cssStyle());
+    }
+
+    public static function getInvalidValueData(): array
+    {
+        return [
+            ['red/* comment'],
+            ['red */'],
+            ['rgb(1,2,3'],
+            ['rgb)1,2,3('],
+            ['"<>{}'],
+            ['   '],
+        ];
+    }
+
+    public function testInvalidAndNumericNamesAreSkipped(): void
+    {
+        $cssStyle = (new CssStyle())->setBlock($this->getBlock(
+            [0 => 'payload', '1color' => 'red', 'col or' => 'red', 'color' => 'blue']
+        ));
+
+        $this->assertSame('color:blue;', $cssStyle());
+    }
+
+    #[DataProvider('getValidValueData')]
+    public function testValidValuesArePreserved(string $name, string $value): void
+    {
+        $cssStyle = (new CssStyle())->setBlock($this->getBlock([$name => $value]));
+        $this->assertSame($name . ':' . $value . ';', $cssStyle());
+    }
+
+    public static function getValidValueData(): array
+    {
+        return [
+            ['color', 'rgb(255, 0, 0)'],
+            ['width', 'calc(100% - var(--gap, 1rem))'],
+            ['background', 'url(data:image/png;base64,AAAA)'],
+            ['font-family', "'Open Sans', sans-serif"],
+            ['--loki-gap', '4px'],
+            ['-webkit-line-clamp', '3'],
+            ['margin', '0 !important'],
+        ];
     }
 
     private function getAppendingParser(string $name, string $value): CssStyleParserInterface

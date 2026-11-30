@@ -35,7 +35,16 @@ class CssStyle
 
         $css = '';
         foreach ($cssStyles as $cssStyleName => $cssStyleValue) {
+            if (!is_string($cssStyleName) || !preg_match('/^-{0,2}[a-zA-Z][a-zA-Z0-9-]*$/', $cssStyleName)) {
+                continue;
+            }
+
             if (!is_string($cssStyleValue) && !is_int($cssStyleValue) && !is_float($cssStyleValue)) {
+                continue;
+            }
+
+            $cssStyleValue = $this->sanitizeValue((string)$cssStyleValue);
+            if ($cssStyleValue === '') {
                 continue;
             }
 
@@ -90,6 +99,42 @@ class CssStyle
         }
 
         return $cssStyles;
+    }
+
+    private function sanitizeValue(string $value): string
+    {
+        if (str_contains($value, '/*') || str_contains($value, '*/')) {
+            return '';
+        }
+
+        $value = (string)preg_replace('/["`<>{}\\\\\x00-\x1F\x7F]/', '', $value);
+
+        $sanitizedValue = '';
+        $depth = 0;
+        foreach (str_split($value) as $character) {
+            if ($character === '(') {
+                $depth++;
+            }
+
+            if ($character === ')') {
+                $depth--;
+                if ($depth < 0) {
+                    return '';
+                }
+            }
+
+            if ($character === ';' && $depth === 0) {
+                continue;
+            }
+
+            $sanitizedValue .= $character;
+        }
+
+        if ($depth !== 0) {
+            return '';
+        }
+
+        return trim($sanitizedValue, " \f\n\r\t\v\x00");
     }
 
     private function parse(array $cssStyles): array
