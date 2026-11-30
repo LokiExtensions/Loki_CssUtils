@@ -13,12 +13,12 @@ use Magento\Framework\View\Element\Template;
 /** @var CssStyle $style */
 ?>
 <div id="loki-css-utils-test"
-     class="<?= $escaper->escapeHtml($css('loki-test-default')) ?>"
-     style="<?= $escaper->escapeHtml($style()) ?>">
-    <h3 id="loki-css-utils-test-heading" class="<?= $escaper->escapeHtml($css('loki-test-heading', 'heading')) ?>">
+     class="<?= $escaper->escapeHtmlAttr($css('loki-test-default')) ?>"
+     style="<?= $escaper->escapeHtmlAttr($style()) ?>">
+    <h3 id="loki-css-utils-test-heading" class="<?= $escaper->escapeHtmlAttr($css('loki-test-heading', 'heading')) ?>">
         Loki CssUtils test
     </h3>
-    <p id="loki-css-utils-test-forced" class="<?= $escaper->escapeHtml($css('loki-test-forced-default', 'forced')) ?>">
+    <p id="loki-css-utils-test-forced" class="<?= $escaper->escapeHtmlAttr($css('loki-test-forced-default', 'forced')) ?>">
         Forced
     </p>
 </div>
