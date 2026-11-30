@@ -170,6 +170,19 @@ class CssClassTest extends TestCase
         ];
     }
 
+    public function testCmsBlockDirectiveDataCannotBreakOutOfAttribute(): void
+    {
+        $layout = $this->createLayout();
+        $block = $this->createBlock($layout, 'example', [
+            'css_classes' => 'x" onmouseover="alert(1)',
+            'css_name' => 'name"><b',
+        ]);
+
+        $cssClass = (new CssClass($layout))->setBlock($block);
+        $this->assertSame('name-b scope-block x onmouseover=alert(1)', $cssClass('input0'));
+        $this->assertSame('name-b__fee-x-label scope-fee-x-label input0', $cssClass('input0', 'fee"x-label'));
+    }
+
     public function testCssClassGroups(): void
     {
         $layout = $this->createLayout();

@@ -2,6 +2,7 @@
 
 namespace Loki\CssUtils\Util;
 
+use LogicException;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Element\Template;
 use Loki\CssUtils\Util\CssClassParser\CssClassParserInterface;
@@ -54,23 +55,51 @@ class CssClass
             $css .= ' ' . $cssClassValue;
         }
 
-        $cssName = $this->block->getCssName();
-        $nameInLayout = $this->block->getNameInLayout();
-        if (empty($cssName)) {
-            $cssName = strtolower(preg_replace('/([^0-9a-zA-Z]+)/', '-', (string)$nameInLayout));
+        $cssName = (string)$this->getBlock()->getCssName();
+        if ($cssName === '') {
+            $nameInLayout = (string)$this->getBlock()->getNameInLayout();
+            $cssName = strtolower((string)preg_replace('/([^0-9a-zA-Z]+)/', '-', $nameInLayout));
         }
 
-        $css = 'scope-' . $scope . ' ' . trim($css, " \f\n\r\t\v\x00");
+        $cssName = $this->sanitizeName($cssName);
+        $scopeName = $this->sanitizeName($scope);
 
-        $scopeClass = $scope === 'block' ? $cssName : $cssName . '__' . $scope;
+        $css = 'scope-' . $scopeName . ' ' . trim($css, " \f\n\r\t\v\x00");
+
+        $scopeClass = $scope === 'block' ? $cssName : $cssName . '__' . $scopeName;
         $css = $scopeClass . ' ' . trim($css, " \f\n\r\t\v\x00");
 
-        return trim($css, " \f\n\r\t\v\x00");
+        return $this->sanitizeCssClasses($css);
+    }
+
+    private function getBlock(): Template
+    {
+        if (null === $this->block) {
+            throw new LogicException('No block set, call setBlock() before using ' . self::class);
+        }
+
+        return $this->block;
+    }
+
+    private function sanitizeName(string $name): string
+    {
+        return (string)preg_replace('/[^0-9a-zA-Z_-]+/', '-', $name);
+    }
+
+    private function sanitizeCssClasses(string $css): string
+    {
+        $tokens = preg_split('/\s+/', $css, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $tokens = array_map(
+            fn (string $token): string => (string)preg_replace('/["\'`<>\x00-\x1F\x7F]/', '', $token),
+            $tokens
+        );
+
+        return implode(' ', array_filter($tokens, fn (string $token): bool => $token !== ''));
     }
 
     private function getPerBlockCssClasses(): array
     {
-        $cssClasses = $this->block->getData('css_classes');
+        $cssClasses = $this->getBlock()->getData('css_classes');
         if (is_array($cssClasses)) {
             return $cssClasses;
         }
@@ -88,7 +117,11 @@ class CssClass
 
     private function getGlobalCssClasses(): array
     {
-        $nameInLayout = $this->block->getNameInLayout();
+        $nameInLayout = (string)$this->getBlock()->getNameInLayout();
+        if ($nameInLayout === '') {
+            return [];
+        }
+
         $globalBlock = $this->layout->getBlock('loki-components.css_classes');
         if ($globalBlock instanceof AbstractBlock) {
             return (array)$globalBlock->getData($nameInLayout);
@@ -148,14 +181,14 @@ class CssClass
 
     private function getCssClassGroups(): array
     {
-        $cssClassGroups = (array)$this->block->getCssClassGroups();
+        $cssClassGroups = (array)$this->getBlock()->getCssClassGroups();
         $cssClassGroups[] = $this->getTemplateId();
         return $cssClassGroups;
     }
 
     private function getTemplateId(): string
     {
-        $templateId = preg_replace('/^(.*)::/', '', (string)$this->block->getTemplate());
+        $templateId = preg_replace('/^(.*)::/', '', (string)$this->getBlock()->getTemplate());
         $templateId = preg_replace('/\.phtml/', '', $templateId);
         return str_replace('/', '.', $templateId);
     }
@@ -173,7 +206,7 @@ class CssClass
                 continue;
             }
 
-            $cssClasses = $cssClassParser->parse($cssClasses, $scope, $this->block);
+            $cssClasses = $cssClassParser->parse($cssClasses, $scope, $this->getBlock());
         }
 
         return $cssClasses;
