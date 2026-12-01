@@ -34,6 +34,7 @@ class CssClass
 
         $cssClasses = array_merge_recursive(
             $cssClasses,
+            $this->getInheritedCssClasses($this->getBlock()),
             $this->getPerBlockCssClasses(),
             $this->getGlobalCssClasses(),
             $this->getCssClassesFromLegacyBlockGroup(),
@@ -99,7 +100,36 @@ class CssClass
 
     private function getPerBlockCssClasses(): array
     {
-        $cssClasses = $this->getBlock()->getData('css_classes');
+        return $this->normalizeCssClasses($this->getBlock()->getData('css_classes'));
+    }
+
+    /**
+     * CSS classes of ancestor blocks are only inherited when a block opts in with `inherit_css_classes`
+     */
+    private function getInheritedCssClasses(AbstractBlock $block, array $visited = []): array
+    {
+        if (false === filter_var($block->getData('inherit_css_classes'), FILTER_VALIDATE_BOOLEAN)) {
+            return [];
+        }
+
+        $ancestorBlock = $block->getData('ancestor_block');
+        if (false === $ancestorBlock instanceof AbstractBlock) {
+            return [];
+        }
+
+        $visited[] = spl_object_id($block);
+        if (in_array(spl_object_id($ancestorBlock), $visited, true)) {
+            return [];
+        }
+
+        return array_replace_recursive(
+            $this->getInheritedCssClasses($ancestorBlock, $visited),
+            $this->normalizeCssClasses($ancestorBlock->getData('css_classes'))
+        );
+    }
+
+    private function normalizeCssClasses(mixed $cssClasses): array
+    {
         if (is_array($cssClasses)) {
             return $cssClasses;
         }

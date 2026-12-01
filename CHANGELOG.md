@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Block argument `inherit_css_classes` to opt in to inheriting the `css_classes` of the ancestor block (set by Loki renderers via `ancestor_block`), with the lowest priority. Use together with `loki/magento2-base` that no longer copies `css_classes` to child blocks
 
 ## [1.1.3] - 30 October 2026
 ### Fixed

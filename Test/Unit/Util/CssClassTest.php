@@ -106,6 +106,100 @@ class CssClassTest extends TestCase
         $this->assertSame('example scope-block foo', $cssClass('foo'));
     }
 
+    public function testAncestorCssClassesAreNotInheritedByDefault(): void
+    {
+        $ancestorBlock = $this->getBlock('parent', [
+            'css_classes' => ['block' => ['extend' => 'parent1'], 'heading' => ['extend' => 'parent2']],
+        ]);
+        $cssClass = $this->getCssClass($this->getBlock('child', ['ancestor_block' => $ancestorBlock]));
+
+        $this->assertSame('child scope-block foo', $cssClass('foo'));
+        $this->assertSame('child__heading scope-heading foo', $cssClass('foo', 'heading'));
+    }
+
+    #[DataProvider('getInheritFlagData')]
+    public function testAncestorCssClassesAreInheritedWhenEnabled(mixed $flag, bool $expectInherited): void
+    {
+        $ancestorBlock = $this->getBlock('parent', [
+            'css_classes' => ['heading' => ['extend' => 'parent1']],
+        ]);
+        $cssClass = $this->getCssClass($this->getBlock('child', [
+            'ancestor_block' => $ancestorBlock,
+            'inherit_css_classes' => $flag,
+        ]));
+
+        $expected = $expectInherited ? 'child__heading scope-heading foo parent1' : 'child__heading scope-heading foo';
+        $this->assertSame($expected, $cssClass('foo', 'heading'));
+    }
+
+    public static function getInheritFlagData(): array
+    {
+        return [
+            [true, true],
+            ['true', true],
+            ['1', true],
+            [1, true],
+            [false, false],
+            ['false', false],
+            ['0', false],
+            [null, false],
+        ];
+    }
+
+    public function testFlatStringAncestorCssClassesAreInheritedInBlockScope(): void
+    {
+        $ancestorBlock = $this->getBlock('parent', ['css_classes' => 'parent1 parent2']);
+        $cssClass = $this->getCssClass($this->getBlock('child', [
+            'ancestor_block' => $ancestorBlock,
+            'inherit_css_classes' => true,
+        ]));
+
+        $this->assertSame('child scope-block parent1 parent2', $cssClass('foo'));
+    }
+
+    public function testOwnCssClassesOverrideInheritedCssClasses(): void
+    {
+        $ancestorBlock = $this->getBlock('parent', [
+            'css_classes' => ['heading' => ['extend1' => 'parent1', 'extend2' => 'parent2']],
+        ]);
+        $cssClass = $this->getCssClass($this->getBlock('child', [
+            'ancestor_block' => $ancestorBlock,
+            'inherit_css_classes' => true,
+            'css_classes' => ['heading' => ['extend1' => 'child1']],
+        ]));
+
+        $this->assertSame('child__heading scope-heading foo child1 parent2', $cssClass('foo', 'heading'));
+    }
+
+    public function testInheritanceContinuesOnlyWhileAncestorsOptIn(): void
+    {
+        $grandParentBlock = $this->getBlock('grandparent', [
+            'css_classes' => ['heading' => ['extend1' => 'grandparent1', 'extend2' => 'grandparent2']],
+        ]);
+        $parentBlock = $this->getBlock('parent', [
+            'ancestor_block' => $grandParentBlock,
+            'css_classes' => ['heading' => ['extend2' => 'parent2']],
+        ]);
+        $childData = ['ancestor_block' => $parentBlock, 'inherit_css_classes' => true];
+
+        $cssClass = $this->getCssClass($this->getBlock('child', $childData));
+        $this->assertSame('child__heading scope-heading foo parent2', $cssClass('foo', 'heading'));
+
+        $parentBlock->setData('inherit_css_classes', true);
+        $cssClass = $this->getCssClass($this->getBlock('child', $childData));
+        $this->assertSame('child__heading scope-heading foo grandparent1 parent2', $cssClass('foo', 'heading'));
+    }
+
+    public function testCircularAncestorsDoNotLoop(): void
+    {
+        $blockA = $this->getBlock('a', ['inherit_css_classes' => true, 'css_classes' => ['heading' => ['a' => 'a1']]]);
+        $blockB = $this->getBlock('b', ['inherit_css_classes' => true, 'css_classes' => ['heading' => ['b' => 'b1']]]);
+        $blockA->setData('ancestor_block', $blockB);
+        $blockB->setData('ancestor_block', $blockA);
+
+        $this->assertSame('a__heading scope-heading foo b1 a1', $this->getCssClass($blockA)('foo', 'heading'));
+    }
+
     private function getCssClass(Template $block): CssClass
     {
         return (new CssClass($this->getLayout()))->setBlock($block);

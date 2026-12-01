@@ -383,6 +383,32 @@ class CssClassTest extends TestCase
         $this->assertSame($block, $parser->calls[0][2]);
     }
 
+    public function testAncestorCssClassesAreOnlyInheritedWhenEnabled(): void
+    {
+        $layout = $this->createLayout();
+        $parentBlock = $this->createBlock($layout, 'parent', [
+            'css_classes' => [
+                'block' => ['extend1' => 'parent-block1'],
+                'heading' => ['extend1' => 'parent-heading1'],
+            ],
+        ]);
+        $childBlock = $this->createBlock($layout, 'parent.child', [
+            'ancestor_block' => $parentBlock,
+            'css_classes' => ['heading' => ['extend2' => 'child-heading1']],
+        ]);
+
+        $cssClass = (new CssClass($layout))->setBlock($childBlock);
+        $this->assertSame('parent-child scope-block input0', $cssClass('input0'));
+        $this->assertSame('parent-child__heading scope-heading input0 child-heading1', $cssClass('input0', 'heading'));
+
+        $childBlock->setData('inherit_css_classes', true);
+        $this->assertSame('parent-child scope-block input0 parent-block1', $cssClass('input0'));
+        $this->assertSame(
+            'parent-child__heading scope-heading input0 parent-heading1 child-heading1',
+            $cssClass('input0', 'heading')
+        );
+    }
+
     private function createLayout(): LayoutInterface
     {
         return ObjectManager::getInstance()->create(LayoutInterface::class);

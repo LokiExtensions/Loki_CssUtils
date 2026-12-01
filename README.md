@@ -108,6 +108,25 @@ And:
 </block>
 ```
 
+## Inheriting CSS classes from an ancestor block
+When a parent template renders a child block or template (for instance via `$childRenderer`, `$blockRenderer` or `$templateRenderer` of the Loki Components), the child block does not inherit the `css_classes` of its parent by default. A child block can opt in to this via the `inherit_css_classes` argument:
+
+```xml
+<referenceBlock name="example.child">
+    <arguments>
+        <argument name="inherit_css_classes" xsi:type="boolean">true</argument>
+    </arguments>
+</referenceBlock>
+```
+
+Or from within the parent template:
+
+```phtml
+<?= $templateRenderer->html($block, 'Vendor_Module::child.phtml', ['inherit_css_classes' => true]) ?>
+```
+
+Inherited CSS classes have the lowest priority: CSS classes of the child block itself, of the global block and of CSS class groups extend or override them. When the parent block itself also has `inherit_css_classes` enabled, the CSS classes of its own ancestor are inherited as well.
+
 ## CSS styles
 Similar to `$css()`, a template can call `$style()` to generate an inline `style` attribute. Default styles passed to `$style()` are extended or overridden by the `css_styles` argument. Flat values apply to the `block` scope, nested arrays define styles for a specific scope:
 
