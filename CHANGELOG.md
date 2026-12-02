@@ -5,8 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.2.0] - 02 December 2026
 ### Added
 - Block argument `inherit_css_classes` to opt in to inheriting the `css_classes` of the ancestor block (set by Loki renderers via `ancestor_block`), with the lowest priority. Use together with `loki/magento2-base` that no longer copies `css_classes` to child blocks
+
+### Fixed
+- Security: strip quotes, backticks, angle brackets and control characters from CSS class output and restrict `css_name` and scope to `[a-zA-Z0-9_-]`, preventing HTML attribute breakout via CMS `{{block}}` directives or third-party data
+- Security: sanitize CSS style names and values (invalid property names rejected; quotes, braces, backslashes and stray semicolons removed; values with comments or unbalanced parentheses skipped), so custom property values can no longer break the stylesheet
+- Security: escape attributes in the example test template with `escapeHtmlAttr()`
+- Prevent loading all global CSS classes when a block is missing or has an empty name in layout
 
 ## [1.1.3] - 30 October 2026
 ### Fixed
