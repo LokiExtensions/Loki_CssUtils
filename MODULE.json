@@ -4,8 +4,8 @@
     "components": [],
     "config": [],
     "tests": {
-        "unit": 10,
-        "integration": 32,
+        "unit": 29,
+        "integration": 36,
         "functional": 6
     },
     "module_name": "Loki_CssUtils",
