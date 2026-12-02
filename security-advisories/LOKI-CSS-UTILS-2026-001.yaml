@@ -1,0 +1,35 @@
+schema_version: "1.6.0"
+id: LOKI-CSS-UTILS-2026-001
+published: "2026-12-02T00:00:00Z"
+modified: "2026-12-02T00:00:00Z"
+aliases: []
+summary: HTML attribute breakout and CSS injection via unsanitized CSS classes and styles
+details: >
+  The `CssClass` utility output is printed with `@noEscape` in many templates, while the
+  `css_classes`, `css_name` and scope values can come from CMS `{{block}}` directives or
+  third-party data. Quotes, backticks and angle brackets in those values were output as-is,
+  allowing an attacker who controls them to break out of the `class` attribute and inject HTML
+  or JavaScript. Likewise, CSS style names and custom property values were not sanitized, so
+  values could break out of the generated stylesheet. Version 1.2.0 strips quotes, backticks,
+  angle brackets and control characters from every class token, restricts `css_name` and scope
+  to `[a-zA-Z0-9_-]`, requires valid CSS property names, removes quotes, braces, backslashes and
+  semicolons outside parentheses from style values and skips values with comments or unbalanced
+  parentheses. It also guards against a missing block or an empty name in layout.
+severity:
+  - type: CVSS_V3
+    score: "CVSS:3.1/AV:N/AC:H/PR:H/UI:R/S:C/C:L/I:L/A:N"
+affected:
+  - package:
+      ecosystem: Packagist
+      name: loki/magento2-css-utils
+    ranges:
+      - type: ECOSYSTEM
+        events:
+          - introduced: "1.0.0"
+          - fixed: "1.2.0"
+references:
+  - type: PACKAGE
+    url: https://github.com/LokiExtensions/Loki_CssUtils
+database_specific:
+  cwe_ids:
+    - CWE-79
