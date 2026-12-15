@@ -13,7 +13,7 @@ class CssClass
     private ?Template $block = null;
 
     /**
-     * @param CssClassParserInterface[] $cssClassParsers
+     * @param array<array-key, mixed> $cssClassParsers
      */
     public function __construct(
         private LayoutInterface $layout,
@@ -232,7 +232,7 @@ class CssClass
         }
 
         foreach ($this->cssClassParsers as $cssClassParser) {
-            if (false === $cssClassParser instanceof CssClassParserInterface) {
+            if (!$cssClassParser instanceof CssClassParserInterface) {
                 continue;
             }
 

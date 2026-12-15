@@ -10,7 +10,7 @@ class CssStyle
     private ?Template $block = null;
 
     /**
-     * @param CssStyleParserInterface[] $cssStyleParsers
+     * @param array<array-key, mixed> $cssStyleParsers
      */
     public function __construct(
         private readonly array $cssStyleParsers = [],
@@ -140,7 +140,7 @@ class CssStyle
     private function parse(array $cssStyles): array
     {
         foreach ($this->cssStyleParsers as $cssStyleParser) {
-            if (false === $cssStyleParser instanceof CssStyleParserInterface) {
+            if (!$cssStyleParser instanceof CssStyleParserInterface) {
                 continue;
             }
 
