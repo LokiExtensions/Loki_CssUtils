@@ -12,6 +12,7 @@ use Magento\Framework\Event;
 use Magento\Framework\Event\ConfigInterface as EventConfig;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ManagerInterface as EventManager;
+use Magento\Framework\View\Element\BlockInterface;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\Text;
 use Magento\Framework\View\LayoutInterface;
@@ -102,7 +103,7 @@ class AssignAdditionalBlockVariablesTest extends TestCase
             ->dispatch('view_block_abstract_to_html_before', ['block' => $block]);
     }
 
-    private function getViewVars(Template $block): array
+    private function getViewVars(BlockInterface $block): array
     {
         $property = new ReflectionProperty(Template::class, '_viewVars');
 
