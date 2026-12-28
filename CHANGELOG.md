@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 28 December 2026
+### Fixed
+- Keep validating configured CSS class and style parser entries, so entries that are not valid parsers are skipped
+
 ## [1.2.0] - 02 December 2026
 ### Added
 - Block argument `inherit_css_classes` to opt in to inheriting the `css_classes` of the ancestor block (set by Loki renderers via `ancestor_block`), with the lowest priority. Use together with `loki/magento2-base` that no longer copies `css_classes` to child blocks
